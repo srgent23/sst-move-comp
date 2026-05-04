@@ -1,0 +1,2464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OG&E Move Companion</title>
+  <style>
+    /* ── Reset & Base ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --red:    #C8102E;
+      --red-dk: #a00d24;
+      --gray:   #333333;
+      --mid:    #666666;
+      --light:  #F5F5F5;
+      --white:  #ffffff;
+      --border: #ddd;
+      --green:  #2e7d32;
+      --green-bg: #e8f5e9;
+      --blue:   #1565c0;
+      --blue-bg:#e3f2fd;
+      --radius: 10px;
+      --shadow: 0 2px 8px rgba(0,0,0,.10);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      background: var(--light);
+      color: var(--gray);
+      font-size: 16px;
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    header {
+      background: var(--red);
+      color: var(--white);
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      box-shadow: 0 2px 6px rgba(0,0,0,.2);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .logo-badge {
+      background: var(--white);
+      color: var(--red);
+      font-weight: 800;
+      font-size: 18px;
+      padding: 6px 10px;
+      border-radius: 6px;
+      letter-spacing: .5px;
+      flex-shrink: 0;
+    }
+
+    header h1 {
+      font-size: clamp(16px, 4vw, 20px);
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    header p {
+      font-size: 13px;
+      opacity: .88;
+      margin-top: 2px;
+    }
+
+    /* ── Progress Bar ── */
+    .progress-wrap {
+      background: var(--white);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      overflow-x: auto;
+    }
+
+    .progress-steps {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      min-width: 480px;
+      max-width: 760px;
+      margin: 0 auto;
+    }
+
+    .step-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      flex: 1;
+      cursor: pointer;
+      position: relative;
+    }
+
+    /* connector line between steps */
+    .step-item:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      top: 14px;
+      left: 50%;
+      width: 100%;
+      height: 2px;
+      background: var(--border);
+      z-index: 0;
+    }
+
+    .step-item.completed:not(:last-child)::after { background: var(--red); }
+
+    .step-dot {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--border);
+      color: var(--mid);
+      font-weight: 700;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      z-index: 1;
+      transition: background .2s, color .2s;
+      flex-shrink: 0;
+    }
+
+    .step-item.active   .step-dot { background: var(--red); color: var(--white); }
+    .step-item.completed .step-dot { background: var(--red); color: var(--white); }
+
+    .step-label {
+      font-size: 11px;
+      color: var(--mid);
+      text-align: center;
+      white-space: nowrap;
+      font-weight: 500;
+    }
+
+    .step-item.active    .step-label { color: var(--red); font-weight: 700; }
+    .step-item.completed .step-label { color: var(--red); }
+
+    /* ── Main ── */
+    main {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 24px 16px 60px;
+    }
+
+    /* ── Section Cards ── */
+    .section-card {
+      background: var(--white);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 28px 24px;
+      display: none;
+    }
+
+    .section-card.active { display: block; }
+
+    .section-header {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    .section-icon {
+      font-size: 28px;
+      line-height: 1;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .section-header h2 {
+      font-size: clamp(18px, 4vw, 22px);
+      font-weight: 700;
+      color: var(--gray);
+      line-height: 1.25;
+    }
+
+    .section-header p {
+      font-size: 14px;
+      color: var(--mid);
+      margin-top: 4px;
+    }
+
+    /* ── Move Type Router (Section 1) ── */
+    .move-options {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 14px;
+      margin-bottom: 28px;
+    }
+
+    .move-card {
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px 16px 18px;
+      cursor: pointer;
+      transition: border-color .18s, box-shadow .18s, transform .12s;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      text-align: center;
+      user-select: none;
+      background: var(--white);
+    }
+
+    .move-card:hover {
+      border-color: var(--red);
+      box-shadow: 0 4px 14px rgba(200,16,46,.12);
+      transform: translateY(-2px);
+    }
+
+    .move-card.selected {
+      border-color: var(--red);
+      background: #fff5f6;
+      box-shadow: 0 4px 14px rgba(200,16,46,.18);
+    }
+
+    .move-card-icon {
+      font-size: 36px;
+      line-height: 1;
+    }
+
+    .move-card h3 {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--gray);
+    }
+
+    .move-card p {
+      font-size: 13px;
+      color: var(--mid);
+      line-height: 1.4;
+    }
+
+    .move-card .check-badge {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--red);
+      color: var(--white);
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transition: opacity .18s;
+      flex-shrink: 0;
+    }
+
+    .move-card.selected .check-badge { opacity: 1; }
+
+    /* Personalized context box */
+    .context-box {
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      margin-bottom: 22px;
+      display: none;
+      gap: 12px;
+      align-items: flex-start;
+    }
+
+    .context-box.visible { display: flex; }
+    .context-box.start   { background: var(--blue-bg); border: 1px solid #90caf9; }
+    .context-box.stop    { background: #fff3e0; border: 1px solid #ffcc80; }
+    .context-box.transfer{ background: var(--green-bg); border: 1px solid #a5d6a7; }
+
+    .context-icon { font-size: 24px; flex-shrink: 0; }
+
+    .context-box h4 { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+
+    .context-box ul {
+      padding-left: 18px;
+      font-size: 14px;
+      color: var(--gray);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    /* ── Nav Buttons ── */
+    .nav-row {
+      display: flex;
+      justify-content: flex-end;
+      gap: 12px;
+      margin-top: 28px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 11px 22px;
+      border-radius: 7px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 2px solid transparent;
+      transition: background .16s, border-color .16s, opacity .16s;
+      text-decoration: none;
+    }
+
+    .btn-primary {
+      background: var(--red);
+      color: var(--white);
+      border-color: var(--red);
+    }
+
+    .btn-primary:hover:not(:disabled) { background: var(--red-dk); border-color: var(--red-dk); }
+
+    .btn-secondary {
+      background: var(--white);
+      color: var(--gray);
+      border-color: var(--border);
+    }
+
+    .btn-secondary:hover { background: var(--light); }
+
+    .btn:disabled { opacity: .45; cursor: not-allowed; }
+
+    /* ── Inline tip/explainer ── */
+    .tip {
+      font-size: 13px;
+      color: var(--mid);
+      margin-top: 10px;
+      display: flex;
+      gap: 6px;
+      align-items: flex-start;
+    }
+
+    .tip::before { content: 'ℹ️'; flex-shrink: 0; }
+
+    /* ── Placeholder sections ── */
+    .placeholder-body {
+      padding: 30px 0 10px;
+      text-align: center;
+      color: var(--mid);
+    }
+
+    .placeholder-body .big-icon { font-size: 48px; margin-bottom: 12px; }
+    .placeholder-body p { font-size: 15px; max-width: 340px; margin: 0 auto; }
+
+    /* ── Footer ── */
+    footer {
+      text-align: center;
+      padding: 18px 16px;
+      font-size: 12px;
+      color: var(--mid);
+      border-top: 1px solid var(--border);
+      background: var(--white);
+      margin-top: 40px;
+    }
+
+    /* ── Timeline (Section 2) ── */
+    .timeline-form {
+      background: var(--light);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .date-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .date-group label {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--gray);
+    }
+
+    .date-group input[type="date"] {
+      padding: 10px 14px;
+      border: 2px solid var(--border);
+      border-radius: 7px;
+      font-size: 15px;
+      color: var(--gray);
+      background: var(--white);
+      width: 100%;
+      max-width: 300px;
+      transition: border-color .16s;
+      font-family: inherit;
+    }
+
+    .date-group input[type="date"]:focus {
+      outline: none;
+      border-color: var(--red);
+    }
+
+    /* Vertical timeline track */
+    .tl-track {
+      padding-left: 44px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .tl-item {
+      position: relative;
+      padding-bottom: 28px;
+    }
+
+    .tl-item:last-child { padding-bottom: 0; }
+
+    /* Vertical connector line */
+    .tl-item:not(:last-child)::before {
+      content: '';
+      position: absolute;
+      left: -26px;
+      top: 30px;
+      bottom: 0;
+      width: 2px;
+      background: var(--border);
+    }
+
+    .tl-item.key:not(:last-child)::before,
+    .tl-item.today:not(:last-child)::before { background: #e0a0a8; }
+
+    /* Timeline dot */
+    .tl-dot {
+      position: absolute;
+      left: -40px;
+      top: 0;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 2px solid var(--white);
+      background: var(--border);
+      box-shadow: 0 0 0 2px var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      z-index: 1;
+    }
+
+    .tl-item.today  .tl-dot { background: var(--gray);  box-shadow: 0 0 0 2px var(--gray); }
+    .tl-item.key    .tl-dot { background: var(--red);   box-shadow: 0 0 0 2px var(--red); width: 32px; height: 32px; font-size: 15px; left: -42px; top: -2px; }
+    .tl-item.warning .tl-dot { background: #e65100;     box-shadow: 0 0 0 2px #e65100; }
+
+    .tl-date-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .6px;
+      color: var(--mid);
+      margin-bottom: 3px;
+    }
+
+    .tl-item.key   .tl-date-label { color: var(--red); }
+    .tl-item.today .tl-date-label { color: var(--gray); }
+    .tl-item.warning .tl-date-label { color: #e65100; }
+
+    .tl-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--gray);
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      line-height: 1.3;
+    }
+
+    .tl-tag {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 20px;
+      flex-shrink: 0;
+    }
+
+    .tl-tag.old { background: #eeeeee; color: #444; }
+    .tl-tag.new { background: #fde8eb; color: var(--red); }
+
+    .tl-desc { font-size: 13px; color: var(--mid); line-height: 1.5; }
+
+    .tl-intro-box {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      background: #fff5f6;
+      border: 1px solid #f5c0c8;
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      margin-bottom: 24px;
+      font-size: 13px;
+      color: var(--gray);
+    }
+
+    .tl-overlap-note {
+      background: #fff8e1;
+      border: 1px solid #ffe082;
+      border-radius: 8px;
+      padding: 14px 16px;
+      margin-top: -10px;
+      margin-bottom: 28px;
+      font-size: 13px;
+      color: #5d4037;
+      display: flex;
+      gap: 10px;
+    }
+
+    .tl-overlap-note strong { display: block; margin-bottom: 3px; color: #4e342e; }
+
+    .tl-disclaimer {
+      font-size: 12px;
+      color: var(--mid);
+      margin-top: 24px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      font-style: italic;
+      line-height: 1.5;
+    }
+
+    /* ── First Bill Explainer (Section 3) ── */
+    .fb-why-box {
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      margin-bottom: 22px;
+      border: 1px solid #90caf9;
+      background: var(--blue-bg);
+    }
+
+    .fb-why-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--blue);
+      margin-bottom: 10px;
+    }
+
+    .fb-why-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .fb-why-list li {
+      display: flex;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--gray);
+      line-height: 1.4;
+      align-items: flex-start;
+    }
+
+    .fb-why-list .wi { font-size: 16px; flex-shrink: 0; line-height: 1.4; }
+
+    .fb-controls {
+      background: var(--light);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      margin-bottom: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .fb-ctrl-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--gray);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .fb-ctrl-value { font-size: 15px; font-weight: 700; color: var(--red); }
+
+    input[type="range"].fb-slider {
+      width: 100%;
+      accent-color: var(--red);
+      cursor: pointer;
+    }
+
+    .fb-slider-hints {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--mid);
+      margin-top: 4px;
+    }
+
+    .fb-days-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    input.fb-days-input {
+      width: 64px;
+      padding: 6px 10px;
+      border: 2px solid var(--border);
+      border-radius: 6px;
+      font-size: 16px;
+      font-weight: 700;
+      text-align: center;
+      color: var(--red);
+      font-family: inherit;
+    }
+
+    input.fb-days-input:focus { outline: none; border-color: var(--red); }
+
+    .fb-days-hint { font-size: 13px; color: var(--mid); }
+
+    .fb-fraction-display {
+      font-size: 12px;
+      color: var(--mid);
+      margin-top: 8px;
+      font-style: italic;
+      line-height: 1.5;
+    }
+
+    /* Bill card */
+    .fb-bill-card {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      margin-bottom: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .fb-bill-header {
+      background: var(--red);
+      color: var(--white);
+      padding: 12px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+
+    .fb-bill-logo  { font-weight: 800; font-size: 18px; letter-spacing: .5px; }
+    .fb-bill-title-sm { font-size: 10px; opacity: .75; text-transform: uppercase; letter-spacing: .5px; margin-top: 1px; }
+    .fb-bill-meta  { text-align: right; font-size: 12px; }
+    .fb-bill-period-sm { font-size: 11px; opacity: .85; margin-top: 2px; }
+
+    .fb-bill-section {
+      padding: 12px 18px;
+      border-top: 1px solid #eee;
+    }
+
+    .fb-bill-section-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      color: var(--mid);
+      margin-bottom: 8px;
+    }
+
+    .fb-line {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 4px 10px;
+      align-items: baseline;
+      padding: 3px 0;
+    }
+
+    .fb-line-label { font-size: 14px; color: var(--gray); }
+    .fb-line-math  { font-size: 11px; color: var(--mid); font-family: 'Courier New', monospace; white-space: nowrap; }
+    .fb-line-amt   { font-size: 14px; font-weight: 600; color: var(--gray); text-align: right; min-width: 54px; }
+
+    .fb-line.fixed .fb-line-label { color: var(--blue); font-weight: 600; }
+    .fb-line.fixed .fb-line-amt   { color: var(--blue); }
+
+    .fb-bill-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 18px;
+      font-size: 13px;
+      color: var(--mid);
+      border-top: 1px solid #eee;
+      background: #fafafa;
+    }
+
+    .fb-bill-total {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 18px;
+      background: var(--gray);
+      color: var(--white);
+      border-top: 2px solid rgba(255,255,255,.15);
+    }
+
+    .fb-bill-total-left { display: flex; flex-direction: column; gap: 2px; }
+    .fb-bill-total-label { font-size: 15px; font-weight: 700; }
+    .fb-bill-total-note  { font-size: 11px; opacity: .65; }
+    .fb-bill-total-amt   { font-size: 28px; font-weight: 800; }
+
+    .fb-rate-note {
+      font-size: 11px;
+      color: var(--mid);
+      margin-bottom: 22px;
+      font-style: italic;
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    /* Comparison bars */
+    .fb-comparison { margin-bottom: 22px; }
+
+    .fb-comparison-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--gray);
+      margin-bottom: 14px;
+    }
+
+    .fb-bar-row {
+      display: grid;
+      grid-template-columns: 90px 1fr 68px;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .fb-bar-label { font-size: 12px; color: var(--mid); font-weight: 600; text-align: right; }
+
+    .fb-bar-track {
+      background: #e8e8e8;
+      border-radius: 5px;
+      height: 26px;
+      overflow: hidden;
+    }
+
+    .fb-bar-fill {
+      height: 100%;
+      border-radius: 5px;
+      transition: width .5s ease;
+      min-width: 4px;
+    }
+
+    .fb-bar-fill.partial { background: var(--red); }
+    .fb-bar-fill.full    { background: #b0b0b0; }
+
+    .fb-bar-val { font-size: 13px; font-weight: 700; color: var(--gray); }
+
+    .fb-insight {
+      background: var(--light);
+      border-radius: 8px;
+      padding: 12px 16px;
+      font-size: 13px;
+      color: var(--mid);
+      margin-top: 14px;
+      line-height: 1.5;
+      border-left: 3px solid var(--red);
+    }
+
+    .fb-insight strong { color: var(--gray); }
+
+    /* ── Program Checklist (Section 4) ── */
+    .prog-summary-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 16px;
+      background: var(--light);
+      border-radius: var(--radius);
+      margin-bottom: 20px;
+      border: 1px solid var(--border);
+    }
+
+    .prog-summary-text { font-size: 14px; color: var(--mid); }
+
+    .prog-count-pill {
+      font-size: 13px;
+      font-weight: 700;
+      padding: 3px 12px;
+      border-radius: 20px;
+      background: #fff3e0;
+      color: #e65100;
+      transition: background .2s, color .2s;
+    }
+
+    .prog-count-pill.all-done { background: var(--green-bg); color: var(--green); }
+
+    .prog-done-banner {
+      display: none;
+      background: var(--green-bg);
+      border: 1px solid #a5d6a7;
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      margin-bottom: 20px;
+      font-size: 14px;
+      color: var(--green);
+      font-weight: 600;
+      text-align: center;
+    }
+
+    .prog-done-banner.visible { display: block; }
+
+    .prog-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+
+    .prog-item {
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      transition: border-color .2s;
+    }
+
+    .prog-item.done { border-color: #a5d6a7; }
+
+    .prog-item-top {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      padding: 16px 18px;
+    }
+
+    .prog-icon { font-size: 26px; flex-shrink: 0; line-height: 1; margin-top: 1px; }
+
+    .prog-info { flex: 1; min-width: 0; }
+
+    .prog-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--gray);
+      margin-bottom: 4px;
+    }
+
+    .prog-desc { font-size: 13px; color: var(--mid); line-height: 1.45; }
+
+    .prog-toggle {
+      flex-shrink: 0;
+      padding: 7px 13px;
+      border-radius: 20px;
+      border: 2px solid;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background .15s, color .15s, border-color .15s;
+      white-space: nowrap;
+      align-self: flex-start;
+      background: none;
+      font-family: inherit;
+    }
+
+    .prog-toggle.needed {
+      border-color: #ffcc80;
+      background: #fff3e0;
+      color: #bf5000;
+    }
+
+    .prog-toggle.needed:hover { background: #ffe0b2; }
+
+    .prog-toggle.done {
+      border-color: #a5d6a7;
+      background: var(--green-bg);
+      color: var(--green);
+    }
+
+    .prog-toggle.done:hover { background: #c8e6c9; }
+
+    .prog-how {
+      padding: 10px 18px 13px 58px;
+      border-top: 1px solid #f0f0f0;
+      background: #fafafa;
+      font-size: 12px;
+      color: var(--mid);
+      line-height: 1.5;
+    }
+
+    .prog-how-label {
+      font-weight: 700;
+      color: var(--gray);
+      margin-right: 4px;
+    }
+
+    .prog-stop-note {
+      background: #fff8e1;
+      border: 1px solid #ffe082;
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      margin-bottom: 20px;
+      font-size: 13px;
+      color: #5d4037;
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    /* ── Balance Clarity Panel (Section 5) ── */
+    .bal-visual-label {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--gray);
+      margin-bottom: 8px;
+    }
+
+    .bal-legend-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--mid);
+      margin-bottom: 14px;
+    }
+
+    .bal-legend-swatch {
+      width: 22px;
+      height: 12px;
+      border-radius: 3px;
+      border: 1px dashed #ffc107;
+      background: rgba(255,193,7,.18);
+      flex-shrink: 0;
+    }
+
+    .bal-tracks-container { margin-bottom: 22px; }
+
+    .bal-boxes {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+
+    .bal-box {
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+      border: 1px solid;
+    }
+
+    .bal-box.warning { background: #fff3e0; border-color: #ffcc80; }
+    .bal-box.caution { background: #fff8e1; border-color: #ffe082; }
+    .bal-box.info    { background: var(--blue-bg); border-color: #90caf9; }
+    .bal-box.ok      { background: var(--green-bg); border-color: #a5d6a7; }
+
+    .bal-box-icon { font-size: 24px; flex-shrink: 0; line-height: 1; margin-top: 2px; }
+
+    .bal-box h4 { font-size: 14px; font-weight: 700; margin-bottom: 5px; color: var(--gray); }
+    .bal-box p  { font-size: 13px; color: var(--mid); line-height: 1.5; }
+    .bal-box strong { color: var(--gray); }
+
+    .bal-finish-box {
+      background: #fff5f6;
+      border: 1px solid #f5c0c8;
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      margin-bottom: 22px;
+    }
+
+    .bal-finish-box h4 {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--red);
+      margin-bottom: 12px;
+    }
+
+    .bal-finish-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+
+    .bal-finish-list li {
+      display: flex;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--gray);
+      line-height: 1.4;
+      align-items: flex-start;
+    }
+
+    .bal-finish-list .li-i { flex-shrink: 0; }
+
+    .bal-complete-wrap {
+      display: none;
+      background: var(--green-bg);
+      border: 2px solid #81c784;
+      border-radius: var(--radius);
+      padding: 24px 22px;
+      text-align: center;
+      margin-bottom: 22px;
+    }
+
+    .bal-complete-wrap.visible { display: block; }
+    .bal-complete-wrap h3 { font-size: 20px; font-weight: 700; color: var(--green); margin: 10px 0 8px; }
+    .bal-complete-wrap p  { font-size: 14px; color: var(--mid); margin-bottom: 18px; }
+    .bal-complete-btns    { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+
+    /* ── Responsive ── */
+    @media (max-width: 520px) {
+      .section-card { padding: 20px 16px; }
+      .move-options { grid-template-columns: 1fr; }
+      .fb-line { grid-template-columns: 1fr auto; }
+      .fb-line-math { display: none; }
+      .prog-item-top { gap: 10px; }
+      .prog-how { padding-left: 18px; }
+    }
+
+    /* ═══════════════════════════════════
+       OGE.com Visual Theme
+    ═══════════════════════════════════ */
+
+    :root {
+      --navy:      #162535;
+      --green-oge: #2D6A35;
+    }
+
+    /* ── Site navigation bar ── */
+    header {
+      display: block;
+      padding: 0;
+      background: var(--navy);
+      box-shadow: 0 2px 6px rgba(0,0,0,.35);
+    }
+
+    .oge-nav-inner {
+      display: flex;
+      align-items: center;
+      height: 56px;
+      padding: 0 20px;
+      max-width: 1200px;
+      margin: 0 auto;
+      gap: 0;
+    }
+
+    .oge-logo {
+      font-size: 24px;
+      font-weight: 900;
+      font-style: italic;
+      color: white;
+      letter-spacing: -1px;
+      line-height: 1;
+      flex-shrink: 0;
+      margin-right: 28px;
+      user-select: none;
+    }
+
+    .oge-logo .amp { font-style: normal; font-size: 20px; vertical-align: baseline; }
+
+    .oge-nav-links {
+      display: flex;
+      flex: 1;
+      height: 56px;
+      overflow: hidden;
+    }
+
+    .oge-nav-links a {
+      color: rgba(255,255,255,.82);
+      font-size: 13px;
+      font-weight: 500;
+      padding: 0 13px;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      text-decoration: none;
+      white-space: nowrap;
+      border-bottom: 3px solid transparent;
+      cursor: default;
+      transition: color .15s, border-color .15s;
+    }
+
+    .oge-nav-links a:hover { color: white; border-bottom-color: var(--red); }
+
+    .oge-nav-right {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-shrink: 0;
+    }
+
+    .oge-nav-icon {
+      color: rgba(255,255,255,.75);
+      font-size: 17px;
+      cursor: pointer;
+      padding: 2px;
+    }
+
+    .btn-my-account {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 14px;
+      border: 1px solid rgba(255,255,255,.4);
+      border-radius: 4px;
+      background: transparent;
+      color: white;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      font-family: inherit;
+      white-space: nowrap;
+      transition: background .15s;
+    }
+
+    .btn-my-account:hover { background: rgba(255,255,255,.12); }
+
+    /* ── Page title + service tabs ── */
+    .page-meta {
+      background: white;
+      border-bottom: 1px solid var(--border);
+      text-align: center;
+      padding: 20px 20px 0;
+    }
+
+    .page-meta-inner { max-width: 800px; margin: 0 auto; }
+
+    .page-meta-title {
+      font-size: 22px;
+      font-weight: 600;
+      color: var(--gray);
+      letter-spacing: -.3px;
+      margin-bottom: 4px;
+    }
+
+    .page-companion-tag {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .5px;
+      text-transform: uppercase;
+      background: var(--light);
+      color: var(--mid);
+      border: 1px solid var(--border);
+      padding: 2px 9px;
+      border-radius: 10px;
+      margin-bottom: 12px;
+    }
+
+    .page-tabs-bar {
+      display: flex;
+      justify-content: center;
+      border-top: 1px solid #f0f0f0;
+      overflow-x: auto;
+    }
+
+    .page-tab-btn {
+      padding: 11px 22px;
+      font-size: 14px;
+      font-weight: 500;
+      color: #666;
+      background: none;
+      border: none;
+      border-bottom: 3px solid transparent;
+      position: relative;
+      bottom: -1px;
+      cursor: pointer;
+      font-family: inherit;
+      white-space: nowrap;
+      transition: color .15s, border-color .15s;
+    }
+
+    .page-tab-btn:hover { color: var(--gray); }
+    .page-tab-btn.active { color: var(--red); border-bottom-color: var(--red); font-weight: 600; }
+
+    /* ── Section header → navy banner ── */
+    .section-header {
+      background: var(--navy);
+      margin: -28px -24px 24px;
+      padding: 16px 24px;
+      border-radius: var(--radius) var(--radius) 0 0;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .section-header h2  { color: white; font-size: clamp(15px, 3.5vw, 19px); }
+    .section-header p   { color: rgba(255,255,255,.72); font-size: 13px; margin-top: 3px; }
+    .section-icon       { font-size: 22px; }
+
+    /* ── Progress steps → OGE style ── */
+    .progress-wrap { background: var(--light); }
+
+    .step-dot {
+      background: white;
+      border: 2px solid #c8c8c8;
+      color: #aaa;
+      width: 30px;
+      height: 30px;
+      font-size: 13px;
+    }
+
+    .step-item.completed .step-dot { background: var(--green-oge); border-color: var(--green-oge); color: white; }
+    .step-item.active    .step-dot { background: var(--navy);      border-color: var(--navy);      color: white; }
+
+    .step-item:not(:last-child)::after          { background: #d8d8d8; }
+    .step-item.completed:not(:last-child)::after { background: var(--green-oge); }
+
+    .step-label                      { color: #999;              font-size: 10px; }
+    .step-item.active    .step-label { color: var(--navy);       font-weight: 700; font-size: 10px; }
+    .step-item.completed .step-label { color: var(--green-oge);  font-weight: 600; }
+
+    /* ── Buttons → OGE style ── */
+    .btn           { border-radius: 4px; }
+    .btn-secondary { color: var(--gray); border-color: #c8c8c8; }
+
+    /* ── Mobile ── */
+    @media (max-width: 680px) {
+      .oge-nav-links { display: none; }
+    }
+
+    @media (max-width: 520px) {
+      .section-header { margin: -20px -16px 20px; }
+      .page-tab-btn   { padding: 10px 14px; font-size: 13px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Site Navigation ── -->
+<header>
+  <div class="oge-nav-inner">
+    <div class="oge-logo">OG<span class="amp">&amp;</span>E</div>
+    <nav class="oge-nav-links">
+      <a>Residential</a>
+      <a>Business</a>
+      <a>Investors</a>
+      <a>Energy Solutions</a>
+      <a>Outages</a>
+      <a>Who We Are</a>
+      <a>Stewardship</a>
+    </nav>
+    <div class="oge-nav-right">
+      <span class="oge-nav-icon" title="Search">&#128269;</span>
+      <span class="oge-nav-icon" title="Support">&#127911;</span>
+      <button class="btn-my-account">&#128100; My Account</button>
+    </div>
+  </div>
+</header>
+
+<!-- ── Page Title + Service Tabs ── -->
+<div class="page-meta">
+  <div class="page-meta-inner">
+    <div class="page-meta-title">Start / Stop / Transfer</div>
+    <div class="page-companion-tag">Move Companion &mdash; Guidance Tool</div>
+    <div class="page-tabs-bar">
+      <button class="page-tab-btn" id="ptab-start"    onclick="selectTabAndGo('start')">Start Service</button>
+      <button class="page-tab-btn" id="ptab-stop"     onclick="selectTabAndGo('stop')">Stop Service</button>
+      <button class="page-tab-btn" id="ptab-transfer" onclick="selectTabAndGo('transfer')">Transfer Service</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Progress Indicator ── -->
+<div class="progress-wrap" role="navigation" aria-label="Steps">
+  <div class="progress-steps" id="progressSteps">
+    <div class="step-item active" data-step="0" onclick="goToStep(0)" role="button" tabindex="0" aria-label="Step 1: Move Type">
+      <div class="step-dot">1</div>
+      <div class="step-label">Move Type</div>
+    </div>
+    <div class="step-item" data-step="1" onclick="goToStep(1)" role="button" tabindex="0" aria-label="Step 2: Timeline">
+      <div class="step-dot">2</div>
+      <div class="step-label">Timeline</div>
+    </div>
+    <div class="step-item" data-step="2" onclick="goToStep(2)" role="button" tabindex="0" aria-label="Step 3: First Bill">
+      <div class="step-dot">3</div>
+      <div class="step-label">First Bill</div>
+    </div>
+    <div class="step-item" data-step="3" onclick="goToStep(3)" role="button" tabindex="0" aria-label="Step 4: Programs">
+      <div class="step-dot">4</div>
+      <div class="step-label">Programs</div>
+    </div>
+    <div class="step-item" data-step="4" onclick="goToStep(4)" role="button" tabindex="0" aria-label="Step 5: Balances">
+      <div class="step-dot">5</div>
+      <div class="step-label">Balances</div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Main Content ── -->
+<main>
+
+  <!-- ════ SECTION 1 — Move Type Router ════ -->
+  <div class="section-card active" id="section-0">
+    <div class="section-header">
+      <div class="section-icon">🏠</div>
+      <div>
+        <h2>What kind of move are you making?</h2>
+        <p>Pick the option that best describes your situation. This personalizes your entire experience.</p>
+      </div>
+    </div>
+
+    <div class="move-options">
+      <!-- Start Service -->
+      <div class="move-card" id="card-start" onclick="selectMoveType('start')" role="radio" aria-checked="false" tabindex="0">
+        <div class="move-card-icon">⚡</div>
+        <h3>Start Service</h3>
+        <p>You're new to OG&E or setting up service at a new address for the first time.</p>
+        <div class="check-badge" aria-hidden="true">✓</div>
+      </div>
+
+      <!-- Stop Service -->
+      <div class="move-card" id="card-stop" onclick="selectMoveType('stop')" role="radio" aria-checked="false" tabindex="0">
+        <div class="move-card-icon">🔌</div>
+        <h3>Stop Service</h3>
+        <p>You're moving out of the OG&E service area and need to end your account.</p>
+        <div class="check-badge" aria-hidden="true">✓</div>
+      </div>
+
+      <!-- Transfer Service -->
+      <div class="move-card" id="card-transfer" onclick="selectMoveType('transfer')" role="radio" aria-checked="false" tabindex="0">
+        <div class="move-card-icon">🚚</div>
+        <h3>Transfer Service</h3>
+        <p>You're moving to a new address that's still within the OG&E service area.</p>
+        <div class="check-badge" aria-hidden="true">✓</div>
+      </div>
+    </div>
+
+    <!-- Dynamic context box — changes based on selection -->
+    <div class="context-box start" id="ctx-start">
+      <div class="context-icon">⚡</div>
+      <div>
+        <h4>Starting service — here's what to expect</h4>
+        <ul>
+          <li>You'll need your new address and a government-issued ID</li>
+          <li>Service can typically be scheduled 1–5 business days out</li>
+          <li>Your first bill will cover a partial month — we'll explain the math</li>
+          <li>You can enroll in paperless billing, AutoPay, and programs after your account is active</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="context-box stop" id="ctx-stop">
+      <div class="context-icon">🔌</div>
+      <div>
+        <h4>Stopping service — here's what to expect</h4>
+        <ul>
+          <li>Your final meter read happens on your requested stop date</li>
+          <li>A final bill is generated within 7–14 days after service ends</li>
+          <li>Any deposit on file may be applied to your final balance</li>
+          <li>Programs like AutoPay and paperless billing end when your account closes</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="context-box transfer" id="ctx-transfer">
+      <div class="context-icon">🚚</div>
+      <div>
+        <h4>Transferring service — here's what to expect</h4>
+        <ul>
+          <li>Your old and new accounts briefly overlap — both may bill at the same time</li>
+          <li>Programs like AutoPay and paperless billing <strong>do not automatically move</strong> to your new account</li>
+          <li>Any balance on your old account must be resolved separately — it won't carry over</li>
+          <li>Your new account starts fresh, including a partial-month first bill</li>
+        </ul>
+      </div>
+    </div>
+
+    <p class="tip">Not sure which applies? If you're moving within Oklahoma and OG&E serves your new address, choose <strong>Transfer Service</strong>.</p>
+
+    <div class="nav-row">
+      <button class="btn btn-primary" id="btn-next-0" onclick="nextSection()" disabled>
+        Next: My Timeline <span aria-hidden="true">→</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ════ SECTION 2 — Timeline Generator ════ -->
+  <div class="section-card" id="section-1">
+    <div class="section-header">
+      <div class="section-icon">📅</div>
+      <div>
+        <h2 id="tl-heading">Your Move Timeline</h2>
+        <p id="tl-subhead">Enter your move date and we'll map out exactly what happens and when.</p>
+      </div>
+    </div>
+
+    <div class="timeline-form">
+      <div class="date-group">
+        <label for="tl-date-out" id="tl-label-out">What date do you want service to start?</label>
+        <input type="date" id="tl-date-out" onchange="onDateChange()" />
+      </div>
+      <div class="date-group" id="tl-group-in" style="display:none">
+        <label for="tl-date-in">Move-in date at new address</label>
+        <input type="date" id="tl-date-in" onchange="onDateChange()" />
+      </div>
+      <div>
+        <button class="btn btn-primary" id="tl-gen-btn" onclick="generateTimeline()" disabled>
+          Show My Timeline →
+        </button>
+      </div>
+    </div>
+
+    <div id="tl-output" style="display:none">
+      <div class="tl-intro-box">
+        <span style="font-size:22px;flex-shrink:0">📋</span>
+        <span>Here's your personalized timeline. <strong>Dates marked "Est." are estimates</strong> based on typical OG&E processing times — your actual dates may vary slightly.</span>
+      </div>
+      <div class="tl-track" id="tl-track"></div>
+      <p class="tl-disclaimer">Estimated dates are based on typical OG&E processing times: 1–2 business days for confirmation, 7–14 days for final bills, and ~25-day billing cycles. Actual dates depend on your specific billing cycle and account. Visit oge.com or call 405-272-9741 for exact dates.</p>
+    </div>
+
+    <div class="nav-row">
+      <button class="btn btn-secondary" onclick="prevSection()">← Back</button>
+      <button class="btn btn-primary" id="btn-next-1" onclick="nextSection()" disabled>Next: First Bill →</button>
+    </div>
+  </div>
+
+  <!-- ════ SECTION 3 — First Bill Explainer ════ -->
+  <div class="section-card" id="section-2">
+    <div class="section-header">
+      <div class="section-icon">💰</div>
+      <div>
+        <h2 id="fb-heading">Your First Bill Explained</h2>
+        <p id="fb-subhead">Here's a breakdown of what to expect — and why it won't look like a normal full month.</p>
+      </div>
+    </div>
+
+    <!-- Why it looks different -->
+    <div class="fb-why-box">
+      <div class="fb-why-title">💡 Why your first bill looks different</div>
+      <ul class="fb-why-list" id="fb-why-list"></ul>
+    </div>
+
+    <!-- Controls -->
+    <div class="fb-controls">
+      <div>
+        <div class="fb-ctrl-label">
+          <span id="fb-days-label">Days of service in your first billing period</span>
+        </div>
+        <div class="fb-days-row">
+          <input type="number" class="fb-days-input" id="fb-days-input"
+                 min="1" max="31" value="16" oninput="updateBillCalc()" />
+          <span class="fb-days-hint" id="fb-period-label">of service (estimated)</span>
+        </div>
+        <div class="fb-fraction-display" id="fb-fraction-display"></div>
+      </div>
+      <div>
+        <div class="fb-ctrl-label">
+          <span>Your estimated monthly usage</span>
+          <span class="fb-ctrl-value" id="fb-kwh-display">1,000 kWh/mo</span>
+        </div>
+        <input type="range" class="fb-slider" id="fb-kwh-slider"
+               min="100" max="2000" step="50" value="1000" oninput="updateBillCalc()" />
+        <div class="fb-slider-hints">
+          <span>100 kWh</span>
+          <span>1,000 kWh (avg home)</span>
+          <span>2,000 kWh</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mock bill card -->
+    <div class="fb-bill-card">
+      <div class="fb-bill-header">
+        <div>
+          <div class="fb-bill-logo">OG&amp;E</div>
+          <div class="fb-bill-title-sm">Sample Bill Preview</div>
+        </div>
+        <div class="fb-bill-meta">
+          <div>Account ****1234</div>
+          <div class="fb-bill-period-sm" id="fb-bill-period-hdr">Partial month</div>
+          <div class="fb-bill-period-sm" id="fb-prorated-kwh-hdr">— kWh estimated</div>
+        </div>
+      </div>
+
+      <div class="fb-bill-section">
+        <div class="fb-bill-section-label">Fixed Charges</div>
+        <div class="fb-line fixed">
+          <span class="fb-line-label">Customer Charge</span>
+          <span class="fb-line-math">flat monthly fee</span>
+          <span class="fb-line-amt">$13.00</span>
+        </div>
+      </div>
+
+      <div class="fb-bill-section">
+        <div class="fb-bill-section-label">Variable Charges — based on <span id="fb-prorated-kwh">—</span></div>
+        <div class="fb-line">
+          <span class="fb-line-label">Energy Charge</span>
+          <span class="fb-line-math" id="fb-energy-math">— × $0.0842</span>
+          <span class="fb-line-amt" id="fb-energy-amt">—</span>
+        </div>
+        <div class="fb-line">
+          <span class="fb-line-label">Fuel &amp; Purchased Power</span>
+          <span class="fb-line-math" id="fb-fuel-math">— × $0.0401</span>
+          <span class="fb-line-amt" id="fb-fuel-amt">—</span>
+        </div>
+        <div class="fb-line">
+          <span class="fb-line-label">Distribution Charge</span>
+          <span class="fb-line-math" id="fb-dist-math">— × $0.0189</span>
+          <span class="fb-line-amt" id="fb-dist-amt">—</span>
+        </div>
+      </div>
+
+      <div class="fb-bill-row">
+        <span>Subtotal</span>
+        <span id="fb-subtotal-amt">—</span>
+      </div>
+      <div class="fb-bill-row" style="border-top:none;padding-top:2px">
+        <span>State &amp; City Taxes (~7%)</span>
+        <span id="fb-tax-amt">—</span>
+      </div>
+
+      <div class="fb-bill-total">
+        <div class="fb-bill-total-left">
+          <div class="fb-bill-total-label">Total Amount Due</div>
+          <div class="fb-bill-total-note">Estimate only — actual bill will vary</div>
+        </div>
+        <div class="fb-bill-total-amt" id="fb-total-amt">—</div>
+      </div>
+    </div>
+
+    <p class="fb-rate-note">Rates shown are approximate OG&amp;E residential figures for illustration purposes only. Your actual charges depend on your rate plan, current fuel adjustment, applicable riders, and exact billing cycle dates.</p>
+
+    <!-- Comparison bars -->
+    <div class="fb-comparison">
+      <div class="fb-comparison-title">How this compares to a full month</div>
+      <div class="fb-bar-row">
+        <div class="fb-bar-label">This bill</div>
+        <div class="fb-bar-track">
+          <div class="fb-bar-fill partial" id="fb-bar-this" style="width:0%"></div>
+        </div>
+        <div class="fb-bar-val" id="fb-val-this">—</div>
+      </div>
+      <div class="fb-bar-row">
+        <div class="fb-bar-label">Full month</div>
+        <div class="fb-bar-track">
+          <div class="fb-bar-fill full" id="fb-bar-full" style="width:100%"></div>
+        </div>
+        <div class="fb-bar-val" id="fb-val-full">—</div>
+      </div>
+      <div class="fb-insight" id="fb-insight-text">Adjust the controls above to see how your estimate changes.</div>
+    </div>
+
+    <div class="nav-row">
+      <button class="btn btn-secondary" onclick="prevSection()">← Back</button>
+      <button class="btn btn-primary" onclick="nextSection()">Next: Programs →</button>
+    </div>
+  </div>
+
+  <!-- ════ SECTION 4 — Program Preservation Checklist ════ -->
+  <div class="section-card" id="section-3">
+    <div class="section-header">
+      <div class="section-icon">✅</div>
+      <div>
+        <h2 id="prog-heading">Program &amp; Preference Checklist</h2>
+        <p id="prog-subhead">These programs don't carry over automatically. Check each one off as you take care of it.</p>
+      </div>
+    </div>
+
+    <div class="prog-summary-bar">
+      <span class="prog-summary-text">Items addressed</span>
+      <span class="prog-count-pill" id="prog-count">0 of 5</span>
+    </div>
+
+    <div class="prog-done-banner" id="prog-done-banner">
+      🎉 All items addressed — you're all set on this step!
+    </div>
+
+    <div class="prog-list" id="prog-list"></div>
+
+    <div class="prog-stop-note" id="prog-stop-note" style="display:none">
+      <span style="font-size:20px;flex-shrink:0">ℹ️</span>
+      <div>
+        <strong>Moving to a new provider?</strong> These programs won't follow you — you'll need to set them up fresh with your new electric company.
+      </div>
+    </div>
+
+    <div class="nav-row">
+      <button class="btn btn-secondary" onclick="prevSection()">← Back</button>
+      <button class="btn btn-primary" onclick="nextSection()">Next: Balances →</button>
+    </div>
+  </div>
+
+  <!-- ════ SECTION 5 — Balance Clarity Panel ════ -->
+  <div class="section-card" id="section-4">
+    <div class="section-header">
+      <div class="section-icon">⚖️</div>
+      <div>
+        <h2 id="bal-heading">Understanding Your Balances</h2>
+        <p id="bal-subhead">Here's how your account balances work and what you need to take care of.</p>
+      </div>
+    </div>
+
+    <!-- Transfer panel -->
+    <div id="bal-transfer-panel" style="display:none">
+      <div class="bal-tracks-container">
+        <div class="bal-visual-label">Your account overlap window</div>
+        <div class="bal-legend-row">
+          <div class="bal-legend-swatch"></div>
+          <span>Both accounts active simultaneously — two bills may arrive close together</span>
+        </div>
+        <div id="bal-tracks-wrap"></div>
+      </div>
+      <div class="bal-boxes">
+        <div class="bal-box warning">
+          <div class="bal-box-icon">⚠️</div>
+          <div>
+            <h4>Past-due balance on your old account</h4>
+            <p>Any amount you owe on the old account <strong>does not carry over to your new account as arrears.</strong> The two accounts are completely separate. An unpaid balance on the old account must be paid directly — it won't show up on your new bill, but it can affect your credit or lead to collections if ignored.</p>
+          </div>
+        </div>
+        <div class="bal-box caution">
+          <div class="bal-box-icon">💵</div>
+          <div>
+            <h4>Deposit on your old account</h4>
+            <p>If you paid a deposit when you originally opened service, it will be applied to your <strong>final balance on the old account.</strong> If the deposit is more than what you owe, OG&E refunds the difference. A new deposit may or may not be required on your new account depending on your payment history.</p>
+          </div>
+        </div>
+        <div class="bal-box ok">
+          <div class="bal-box-icon">✅</div>
+          <div>
+            <h4>Your new account starts at $0.00</h4>
+            <p>No arrears from your old account carry over. Your new account has a <strong>clean $0.00 starting balance.</strong> Your first bill will only reflect usage at the new address from your move-in date forward.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stop panel -->
+    <div id="bal-stop-panel" style="display:none">
+      <div class="bal-boxes">
+        <div class="bal-box info">
+          <div class="bal-box-icon">📄</div>
+          <div>
+            <h4>Your final bill arrives 7–14 days after your stop date</h4>
+            <p>It covers usage from your last billing cycle close through your stop date — a partial month. Payment is due about <strong>21 days</strong> after the bill is generated.</p>
+          </div>
+        </div>
+        <div class="bal-box caution">
+          <div class="bal-box-icon">💵</div>
+          <div>
+            <h4>Your deposit is applied to the final balance</h4>
+            <p>If you paid a deposit when you opened your account, OG&E will apply it toward your final bill. <strong>If the deposit exceeds your final balance,</strong> OG&E refunds the difference. If your final bill is higher than the deposit, you pay the difference.</p>
+          </div>
+        </div>
+        <div class="bal-box warning">
+          <div class="bal-box-icon">⚠️</div>
+          <div>
+            <h4>Any past-due balance must be resolved</h4>
+            <p>If you have unpaid charges from previous bills, they'll be included on your final bill. Leaving balances unresolved after account closure can affect your credit. Make sure all charges are paid before or shortly after your stop date.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Start panel -->
+    <div id="bal-start-panel" style="display:none">
+      <div class="bal-boxes">
+        <div class="bal-box ok">
+          <div class="bal-box-icon">✅</div>
+          <div>
+            <h4>Your account starts at $0.00</h4>
+            <p>There's nothing to pay until your first bill arrives — about <strong>25 days after your service start date.</strong> You're starting fresh with no prior balance.</p>
+          </div>
+        </div>
+        <div class="bal-box caution">
+          <div class="bal-box-icon">💵</div>
+          <div>
+            <h4>A security deposit may be required</h4>
+            <p>Depending on your credit history, OG&E may require a <strong>security deposit</strong> when you open your account. If so, it's due upfront. After 12 months of on-time payments, it's typically applied to your balance or refunded to you.</p>
+          </div>
+        </div>
+        <div class="bal-box info">
+          <div class="bal-box-icon">📄</div>
+          <div>
+            <h4>Your first bill covers a partial month</h4>
+            <p>It will run from your start date to the end of your first billing cycle — not a full 30 days. We covered the math in the First Bill section. The second bill onward will be a full month.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Finish summary (all types) -->
+    <div class="bal-finish-box">
+      <h4 id="bal-finish-title">✓ Here's your action checklist</h4>
+      <ul class="bal-finish-list" id="bal-finish-list"></ul>
+    </div>
+
+    <!-- Completion banner (shown on Finish click) -->
+    <div class="bal-complete-wrap" id="bal-complete-wrap">
+      <div style="font-size:36px">🎉</div>
+      <h3>You've completed the Move Companion!</h3>
+      <p>You're ready to submit your request with OG&E. Use the options below to get started.</p>
+      <div class="bal-complete-btns">
+        <a href="https://www.oge.com" target="_blank" rel="noopener" class="btn btn-primary">Go to oge.com →</a>
+        <a href="tel:4052729741" class="btn btn-secondary">📞 Call 405-272-9741</a>
+      </div>
+    </div>
+
+    <div class="nav-row">
+      <button class="btn btn-secondary" onclick="prevSection()">← Back</button>
+      <button class="btn btn-primary" id="btn-finish" onclick="finishGuide()">Finish Guide ✓</button>
+    </div>
+  </div>
+
+</main>
+
+<footer>
+  OG&E Move Companion &mdash; This tool is for guidance only. It does not submit service requests.
+  <br>To start, stop, or transfer service, visit <strong>oge.com</strong> or call <strong>405-272-9741</strong>.
+</footer>
+
+<script>
+  /* ── State ── */
+  const state = {
+    moveType: null,   // 'start' | 'stop' | 'transfer'
+    currentStep: 0,
+    completedSteps: new Set(),
+    progDone: new Set(),
+    moveOutDate: null,
+    moveInDate: null
+  };
+
+  /* ── Move Type Selection ── */
+  function selectMoveType(type) {
+    // deselect all cards
+    ['start','stop','transfer'].forEach(t => {
+      const card = document.getElementById('card-' + t);
+      card.classList.remove('selected');
+      card.setAttribute('aria-checked', 'false');
+
+      const ctx = document.getElementById('ctx-' + t);
+      ctx.classList.remove('visible');
+    });
+
+    // select chosen card
+    state.moveType = type;
+    const card = document.getElementById('card-' + type);
+    card.classList.add('selected');
+    card.setAttribute('aria-checked', 'true');
+
+    // show context box
+    const ctx = document.getElementById('ctx-' + type);
+    ctx.classList.add('visible');
+
+    // enable Next button
+    document.getElementById('btn-next-0').disabled = false;
+
+    // sync page tabs
+    updatePageTabs();
+  }
+
+  function updatePageTabs() {
+    ['start','stop','transfer'].forEach(t => {
+      const btn = document.getElementById('ptab-' + t);
+      if (btn) btn.classList.toggle('active', state.moveType === t);
+    });
+  }
+
+  function selectTabAndGo(type) {
+    selectMoveType(type);
+    if (state.currentStep !== 0) showSection(0);
+  }
+
+  /* ── Keyboard support for move cards ── */
+  document.querySelectorAll('.move-card').forEach(card => {
+    card.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        card.click();
+      }
+    });
+  });
+
+  /* ── Navigation ── */
+  function goToStep(index) {
+    // only allow jumping to completed steps or the current step
+    if (index > state.currentStep && !state.completedSteps.has(index)) return;
+
+    showSection(index);
+  }
+
+  function nextSection() {
+    state.completedSteps.add(state.currentStep);
+    showSection(state.currentStep + 1);
+  }
+
+  function prevSection() {
+    if (state.currentStep > 0) showSection(state.currentStep - 1);
+  }
+
+  function showSection(index) {
+    // hide current
+    document.getElementById('section-' + state.currentStep).classList.remove('active');
+
+    // update state
+    state.currentStep = index;
+
+    // show new
+    const newSection = document.getElementById('section-' + index);
+    newSection.classList.add('active');
+    newSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+    // update progress bar
+    updateProgress();
+
+    // Section-specific init
+    if (index === 1) initTimeline();
+    if (index === 2) initFirstBill();
+    if (index === 3) initChecklist();
+    if (index === 4) initBalance();
+  }
+
+  function updateProgress() {
+    document.querySelectorAll('.step-item').forEach((item, i) => {
+      item.classList.remove('active', 'completed');
+      if (i === state.currentStep) {
+        item.classList.add('active');
+      } else if (state.completedSteps.has(i) || i < state.currentStep) {
+        item.classList.add('completed');
+      }
+    });
+  }
+
+  /* ── Keyboard support for progress steps ── */
+  document.querySelectorAll('.step-item').forEach(item => {
+    item.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        item.click();
+      }
+    });
+  });
+
+  /* ── Timeline Generator (Section 2) ── */
+
+  function initTimeline() {
+    const type = state.moveType;
+    const headingEl  = document.getElementById('tl-heading');
+    const subheadEl  = document.getElementById('tl-subhead');
+    const labelOutEl = document.getElementById('tl-label-out');
+    const groupIn    = document.getElementById('tl-group-in');
+
+    if (type === 'start') {
+      headingEl.textContent  = 'Your Start-of-Service Timeline';
+      subheadEl.textContent  = 'Enter the date you want electricity to be on at your new address.';
+      labelOutEl.textContent = 'When do you want service to start?';
+      groupIn.style.display  = 'none';
+    } else if (type === 'stop') {
+      headingEl.textContent  = 'Your Stop-of-Service Timeline';
+      subheadEl.textContent  = 'Enter the last date you need electricity at your current address.';
+      labelOutEl.textContent = 'When do you want service to stop?';
+      groupIn.style.display  = 'none';
+    } else if (type === 'transfer') {
+      headingEl.textContent  = 'Your Transfer Timeline';
+      subheadEl.textContent  = 'Enter your move-out date and your move-in date. They can be the same day.';
+      labelOutEl.textContent = 'Move-out date (last day at old address)';
+      groupIn.style.display  = 'flex';
+    }
+
+    // Reset output if returning to this step
+    document.getElementById('tl-output').style.display = 'none';
+    document.getElementById('btn-next-1').disabled = true;
+    document.getElementById('tl-gen-btn').disabled =
+      !document.getElementById('tl-date-out').value;
+  }
+
+  function onDateChange() {
+    const outVal = document.getElementById('tl-date-out').value;
+    const inVal  = document.getElementById('tl-date-in').value;
+    const ready  = state.moveType === 'transfer' ? (!!outVal && !!inVal) : !!outVal;
+    document.getElementById('tl-gen-btn').disabled = !ready;
+  }
+
+  function parseLocalDate(str) {
+    const [y, m, d] = str.split('-').map(Number);
+    return new Date(y, m - 1, d);
+  }
+
+  function addDays(date, n) {
+    const d = new Date(date);
+    d.setDate(d.getDate() + n);
+    return d;
+  }
+
+  function addBusinessDays(date, n) {
+    const d = new Date(date);
+    let added = 0;
+    while (added < n) {
+      d.setDate(d.getDate() + 1);
+      const dow = d.getDay();
+      if (dow !== 0 && dow !== 6) added++;
+    }
+    return d;
+  }
+
+  function fmtDate(date) {
+    const today = new Date(); today.setHours(0,0,0,0);
+    const d = new Date(date); d.setHours(0,0,0,0);
+    if (d.getTime() === today.getTime()) return 'Today';
+    return d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+  }
+
+  function fmtShort(date) {
+    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  }
+
+  function fmtRange(d1, d2) {
+    const a = fmtShort(d1), b = fmtShort(d2);
+    return a === b ? a : 'Est. ' + a + ' – ' + b;
+  }
+
+  function generateTimeline() {
+    const type   = state.moveType;
+    const outStr = document.getElementById('tl-date-out').value;
+    if (!outStr) return;
+
+    const today      = new Date(); today.setHours(0,0,0,0);
+    const primaryDate = parseLocalDate(outStr);
+    let moveInDate    = primaryDate;
+
+    if (type === 'transfer') {
+      const inStr = document.getElementById('tl-date-in').value;
+      if (!inStr) return;
+      moveInDate = parseLocalDate(inStr);
+    }
+
+    state.moveOutDate = primaryDate;
+    state.moveInDate  = moveInDate;
+
+    const confirm1 = addBusinessDays(today, 1);
+    const confirm2 = addBusinessDays(today, 2);
+    let steps = [];
+
+    if (type === 'start') {
+      const firstBill = addDays(moveInDate, 25);
+      steps = [
+        { date: today, type: 'today', icon: '📋',
+          title: 'You submit your request',
+          desc: 'Request new service on oge.com or by calling 405-272-9741. Have your new address and a government-issued ID ready.' },
+        { date: confirm1, dateTo: confirm2, type: 'normal', icon: '✅',
+          title: 'OG&E confirms your start date',
+          desc: 'You\'ll get a confirmation by email or phone with your scheduled activation date — usually within 1–2 business days.' },
+        { date: moveInDate, type: 'key', icon: '⚡',
+          title: 'Service turns on at your new address',
+          desc: 'Your meter is read and electricity is live. This is day one of your billing period at this address.' },
+        { date: firstBill, type: 'normal', icon: '📄',
+          title: 'First bill is generated',
+          desc: 'This bill only covers the days from your start date to the end of your first billing cycle — not a full month. The next section explains exactly how that\'s calculated.' },
+        { date: addDays(firstBill, 21), type: 'normal', icon: '💳',
+          title: 'First bill due',
+          desc: 'Payment is due about 21 days after your bill is generated. AutoPay won\'t be set up yet on a brand-new account — you\'ll need to pay this one manually or enroll first.' },
+      ];
+
+    } else if (type === 'stop') {
+      const finalBill = addDays(primaryDate, 10);
+      steps = [
+        { date: today, type: 'today', icon: '📋',
+          title: 'You submit your stop request',
+          desc: 'Request service to end on oge.com or by calling 405-272-9741. Have your account number and requested stop date ready.' },
+        { date: confirm1, dateTo: confirm2, type: 'normal', icon: '✅',
+          title: 'OG&E confirms your stop date',
+          desc: 'You\'ll receive a confirmation with your scheduled disconnection date, usually within 1–2 business days.' },
+        { date: primaryDate, type: 'key', icon: '🔌',
+          title: 'Final meter read — service ends',
+          desc: 'OG&E reads your meter one last time and service is disconnected. This is the last day usage is recorded on this account.' },
+        { date: addDays(primaryDate, 7), dateTo: addDays(primaryDate, 14), type: 'normal', icon: '📄',
+          title: 'Final bill generated',
+          desc: 'Your final bill arrives 7–14 days after your stop date. It covers from your last billing cycle close through your stop date. Any deposit on file may be applied toward this balance.' },
+        { date: addDays(finalBill, 21), type: 'normal', icon: '💳',
+          title: 'Final bill due',
+          desc: 'This is your last payment to OG&E. If your deposit exceeds the final balance, OG&E will refund the difference to you.' },
+      ];
+
+    } else if (type === 'transfer') {
+      const finalBill = addDays(primaryDate, 10);
+      const firstBill = addDays(moveInDate, 25);
+      const overlapDays = Math.round((firstBill - finalBill) / 86400000);
+      const bothClose   = Math.abs(overlapDays) < 21;
+
+      steps = [
+        { date: today, type: 'today', icon: '📋',
+          title: 'You submit your transfer request',
+          desc: 'Request a stop at your old address and a start at your new address at the same time. Do this on oge.com or by calling 405-272-9741.' },
+        { date: confirm1, dateTo: confirm2, type: 'normal', icon: '✅',
+          title: 'OG&E confirms both your dates',
+          desc: 'You\'ll receive confirmation for the stop date at your old address and the start date at your new address, typically within 1–2 business days.' },
+        { date: primaryDate, type: 'key', icon: '🔌',
+          title: 'Old service stops — final meter read',
+          desc: 'OG&E reads the meter at your old address for the last time. Billing on your old account ends here.',
+          tag: 'Old Account', tagStyle: 'old' },
+        { date: moveInDate, type: 'key', icon: '⚡',
+          title: 'New service starts at your new address',
+          desc: 'Your meter is read and power turns on. A brand-new account is created — your first billing period starts today.',
+          tag: 'New Account', tagStyle: 'new' },
+        { date: addDays(primaryDate, 7), dateTo: addDays(primaryDate, 14), type: 'warning', icon: '📄',
+          title: 'Final bill on old account generated',
+          desc: 'Your final bill for the old address arrives 7–14 days after your stop date. This is a separate bill from your new account and must be paid independently.',
+          tag: 'Old Account', tagStyle: 'old' },
+        { date: firstBill, type: 'normal', icon: '📄',
+          title: 'First bill on new account generated',
+          desc: 'This covers the days from your new service start date to the end of your first billing cycle — a partial month. The next section explains how that\'s calculated.',
+          tag: 'New Account', tagStyle: 'new' },
+      ];
+
+      if (bothClose) {
+        steps.push({ type: 'overlap-note', icon: '⚠️',
+          title: 'Heads up: Both bills may arrive around the same time',
+          desc: 'Your final bill on the old account and your first bill on the new account could show up close together. This is normal — they\'re on two separate accounts and must be paid separately.' });
+      }
+    }
+
+    renderTimeline(steps);
+  }
+
+  function renderTimeline(steps) {
+    const track = document.getElementById('tl-track');
+    track.innerHTML = '';
+
+    steps.forEach(step => {
+      if (step.type === 'overlap-note') {
+        const box = document.createElement('div');
+        box.className = 'tl-overlap-note';
+        box.innerHTML = `<span style="font-size:20px;flex-shrink:0">${step.icon}</span>
+          <div><strong>${step.title}</strong>${step.desc}</div>`;
+        track.appendChild(box);
+        return;
+      }
+
+      const item = document.createElement('div');
+      item.className = 'tl-item ' + (step.type || 'normal');
+
+      let dateLabel = '';
+      if (step.dateTo) {
+        dateLabel = fmtRange(step.date, step.dateTo);
+      } else if (step.type === 'today') {
+        dateLabel = 'Today';
+      } else {
+        dateLabel = fmtDate(step.date);
+      }
+
+      const tagHtml = step.tag
+        ? `<span class="tl-tag ${step.tagStyle || ''}">${step.tag}</span>` : '';
+
+      item.innerHTML = `
+        <div class="tl-dot">${step.icon}</div>
+        <div class="tl-date-label">${dateLabel}</div>
+        <div class="tl-title">${step.title}${tagHtml}</div>
+        <div class="tl-desc">${step.desc}</div>`;
+
+      track.appendChild(item);
+    });
+
+    document.getElementById('tl-output').style.display = 'block';
+    document.getElementById('btn-next-1').disabled = false;
+
+    document.getElementById('tl-output').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  /* ── First Bill Explainer (Section 3) ── */
+
+  function getDaysInMonth(date) {
+    return new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
+  }
+
+  function calcPartialDays(startDate) {
+    return getDaysInMonth(startDate) - startDate.getDate() + 1;
+  }
+
+  function initFirstBill() {
+    const type = state.moveType;
+
+    const headings = {
+      start:    ['Your First Bill Explained',          'Here\'s a breakdown of what to expect — and why it won\'t look like a normal full month.'],
+      stop:     ['Your Final Bill Explained',           'Here\'s what your last bill from OG&E will look like — and how the math works.'],
+      transfer: ['Your First Bill at Your New Address', 'Here\'s what to expect on your new account — and why it won\'t be a full month\'s worth.']
+    };
+    const [h, s] = headings[type] || headings.start;
+    document.getElementById('fb-heading').textContent = h;
+    document.getElementById('fb-subhead').textContent = s;
+
+    const bullets = {
+      start: [
+        ['📅', 'Your billing period starts on your move-in date — not the 1st of the month.'],
+        ['💡', 'You only pay for the kWh you used during those days — less than a full month\'s worth.'],
+        ['📌', 'The $13.00 customer charge is the same every month, regardless of how many days you had service.']
+      ],
+      stop: [
+        ['📅', 'Your final billing period ends on your stop date — which is usually mid-month.'],
+        ['💡', 'You\'re only billed for kWh used up to your stop date — not a full month.'],
+        ['📌', 'The $13.00 customer charge still applies for this final partial billing period.']
+      ],
+      transfer: [
+        ['📅', 'Your new account\'s billing period starts on your move-in date — not the 1st of the month.'],
+        ['💡', 'You only pay for the kWh used from your move-in date to the end of your first billing cycle.'],
+        ['📌', 'The $13.00 customer charge is the same every month — even on a short partial month.']
+      ]
+    };
+    document.getElementById('fb-why-list').innerHTML =
+      (bullets[type] || bullets.start)
+        .map(([icon, text]) => `<li><span class="wi">${icon}</span><span>${text}</span></li>`)
+        .join('');
+
+    const daysLabels = {
+      start:    'Days of service in your first billing period',
+      stop:     'Days of service in your final billing period',
+      transfer: 'Days of service in your first billing period at the new address'
+    };
+    document.getElementById('fb-days-label').textContent = daysLabels[type] || daysLabels.start;
+
+    // Calculate days from stored move dates
+    let defaultDays = 16;
+    let periodLabel = 'of service (estimated)';
+    let billHdrLabel = 'Partial month';
+
+    if (type === 'stop' && state.moveOutDate) {
+      defaultDays = state.moveOutDate.getDate();
+      const approxStart = new Date(state.moveOutDate.getFullYear(), state.moveOutDate.getMonth(), 1);
+      const s1 = approxStart.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      const s2 = state.moveOutDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      periodLabel  = `approx. ${s1} – ${s2}`;
+      billHdrLabel = `${s1} – ${s2}`;
+    } else {
+      const refDate = state.moveInDate || state.moveOutDate;
+      if (refDate) {
+        defaultDays = calcPartialDays(refDate);
+        const endDate = addDays(refDate, defaultDays - 1);
+        const s1 = refDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        const s2 = endDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+        periodLabel  = `${s1} – ${s2}`;
+        billHdrLabel = `${s1} – ${s2}`;
+      }
+    }
+
+    document.getElementById('fb-days-input').value       = defaultDays;
+    document.getElementById('fb-period-label').textContent   = periodLabel;
+    document.getElementById('fb-bill-period-hdr').textContent = billHdrLabel;
+
+    updateBillCalc();
+  }
+
+  function updateBillCalc() {
+    const monthlyKwh = parseInt(document.getElementById('fb-kwh-slider').value) || 1000;
+    const daysOfSvc  = Math.max(1, Math.min(31, parseInt(document.getElementById('fb-days-input').value) || 16));
+
+    const refDate    = state.moveInDate || state.moveOutDate;
+    const daysInMo   = refDate ? getDaysInMonth(refDate) : 30;
+    const fraction   = Math.min(daysOfSvc / daysInMo, 1);
+    const proKwh     = Math.round(monthlyKwh * fraction);
+
+    // Approximate OG&E residential rate components
+    const CC = 13.00,  RE = 0.0842,  RF = 0.0401,  RD = 0.0189,  RT = 0.07;
+
+    const eAmt = proKwh * RE,  fAmt = proKwh * RF,  dAmt = proKwh * RD;
+    const sub  = CC + eAmt + fAmt + dAmt;
+    const tax  = sub * RT;
+    const tot  = sub + tax;
+
+    const feAmt = monthlyKwh * RE, ffAmt = monthlyKwh * RF, fdAmt = monthlyKwh * RD;
+    const fSub  = CC + feAmt + ffAmt + fdAmt;
+    const fTot  = (fSub) * (1 + RT);
+
+    const pct = Math.round((tot / fTot) * 100);
+    const fmt = n => '$' + n.toFixed(2);
+
+    document.getElementById('fb-kwh-display').textContent        = monthlyKwh.toLocaleString() + ' kWh/mo';
+    document.getElementById('fb-fraction-display').textContent   =
+      `${daysOfSvc} days ÷ ${daysInMo} days = ${Math.round(fraction * 100)}% of a full month → ~${proKwh.toLocaleString()} kWh estimated`;
+
+    document.getElementById('fb-prorated-kwh').textContent       = proKwh.toLocaleString() + ' kWh';
+    document.getElementById('fb-prorated-kwh-hdr').textContent   = proKwh.toLocaleString() + ' kWh estimated';
+    document.getElementById('fb-energy-math').textContent        = proKwh + ' × $0.0842';
+    document.getElementById('fb-energy-amt').textContent         = fmt(eAmt);
+    document.getElementById('fb-fuel-math').textContent          = proKwh + ' × $0.0401';
+    document.getElementById('fb-fuel-amt').textContent           = fmt(fAmt);
+    document.getElementById('fb-dist-math').textContent          = proKwh + ' × $0.0189';
+    document.getElementById('fb-dist-amt').textContent           = fmt(dAmt);
+    document.getElementById('fb-subtotal-amt').textContent       = fmt(sub);
+    document.getElementById('fb-tax-amt').textContent            = fmt(tax);
+    document.getElementById('fb-total-amt').textContent          = fmt(tot);
+
+    document.getElementById('fb-bar-this').style.width  = pct + '%';
+    document.getElementById('fb-val-this').textContent  = fmt(tot);
+    document.getElementById('fb-val-full').textContent  = fmt(fTot);
+
+    document.getElementById('fb-insight-text').innerHTML =
+      `Your first bill is estimated at <strong>${fmt(tot)}</strong> — about <strong>${pct}%</strong> of what a ` +
+      `typical full month would be (<strong>${fmt(fTot)}</strong>). The $13.00 customer charge is the same ` +
+      `every month, which is why a partial month can feel proportionally expensive per day.`;
+  }
+
+  /* ── Program Checklist (Section 4) ── */
+
+  const PROGRAMS = [
+    {
+      id: 'paperless',
+      icon: '📨',
+      name: 'Paperless Billing',
+      desc: 'Receive your bill by email only — no paper statement in the mail.',
+      enrollHow: 'Log in to oge.com → My Account → Billing Options → Go Paperless.',
+      stopWhat: 'Paperless billing closes with your account. Paper bills resume if you open service at a new address.',
+      labels: { start: 'Set Up', transfer: 'Re-enroll', stop: 'Review' }
+    },
+    {
+      id: 'autopay',
+      icon: '💳',
+      name: 'AutoPay',
+      desc: 'Your bill is paid automatically each month from your bank account or card — no manual action needed.',
+      enrollHow: 'Log in to oge.com → My Account → Payment Options → Enroll in AutoPay. Your new account number is different, so the old AutoPay won\'t carry over.',
+      stopWhat: 'AutoPay cancels when your account closes. No further automatic payments will be made after your final bill.',
+      labels: { start: 'Set Up', transfer: 'Re-enroll', stop: 'Review' }
+    },
+    {
+      id: 'smarthours',
+      icon: '⏰',
+      name: 'SmartHours / SmartHours Fixed',
+      desc: 'A time-of-use rate plan that charges less for electricity used during off-peak hours — nights and weekends. Can lower your bill if you shift usage.',
+      enrollHow: 'Rate plans don\'t transfer automatically. Enroll at oge.com or call 405-272-9741 to switch your new account to SmartHours.',
+      stopWhat: 'Your rate plan ends with your account. You\'ll need to request SmartHours on any future OG&E account.',
+      labels: { start: 'Enroll', transfer: 'Re-enroll', stop: 'Review' }
+    },
+    {
+      id: 'amb',
+      icon: '📊',
+      name: 'Average Monthly Billing',
+      desc: 'OG&E averages your usage over 12 months so your bill stays roughly the same each month — no surprise spikes in summer.',
+      enrollHow: 'Log in to oge.com → My Account → Billing Options → Average Monthly Billing. Note: you may need a few months of usage history at the new address before you\'re eligible.',
+      stopWhat: 'Your averaged balance settles on your final bill. If you\'ve been underpaying, you may owe a true-up amount; if overpaying, you\'ll get a credit.',
+      labels: { start: 'Enroll', transfer: 'Re-enroll', stop: 'Review' }
+    },
+    {
+      id: 'alerts',
+      icon: '🔔',
+      name: 'myOGEalerts',
+      desc: 'Text or email alerts for outages, high-usage warnings, bill-ready notices, and payment confirmations.',
+      enrollHow: 'Log in to oge.com → My Account → Notifications → myOGEalerts. Set up your preferences fresh on the new account.',
+      stopWhat: 'Your alert preferences end with your account. You won\'t receive further OG&E alerts after it closes.',
+      labels: { start: 'Set Up', transfer: 'Re-enroll', stop: 'Review' }
+    }
+  ];
+
+  function initChecklist() {
+    const type = state.moveType;
+
+    const headings = {
+      start:    ['Programs to Set Up on Your New Account',       'These don\'t come pre-enrolled. Check each one off once you\'ve taken care of it.'],
+      stop:     ['Programs Ending With Your Service',             'These programs close automatically when your account ends. Review each one so there are no surprises.'],
+      transfer: ['Programs That Don\'t Transfer Automatically',   'Your new account starts fresh. Re-enroll in what you want — check each one off as you go.']
+    };
+    const [h, sub] = headings[type] || headings.transfer;
+    document.getElementById('prog-heading').textContent = h;
+    document.getElementById('prog-subhead').textContent = sub;
+    document.getElementById('prog-stop-note').style.display = type === 'stop' ? 'flex' : 'none';
+
+    renderChecklist();
+  }
+
+  function renderChecklist() {
+    const type = state.moveType;
+    const list = document.getElementById('prog-list');
+    list.innerHTML = '';
+
+    PROGRAMS.forEach(prog => {
+      const done      = state.progDone.has(prog.id);
+      const actLabel  = prog.labels[type] || prog.labels.transfer;
+      const doneLabel = type === 'stop' ? '✓ Noted' : '✓ Done';
+      const noteLabel = type === 'stop' ? 'What happens:' : 'How to enroll:';
+      const noteText  = type === 'stop' ? prog.stopWhat : prog.enrollHow;
+
+      const item = document.createElement('div');
+      item.className = 'prog-item' + (done ? ' done' : '');
+      item.id = 'prog-item-' + prog.id;
+      item.innerHTML = `
+        <div class="prog-item-top">
+          <div class="prog-icon">${prog.icon}</div>
+          <div class="prog-info">
+            <div class="prog-name">${prog.name}</div>
+            <div class="prog-desc">${prog.desc}</div>
+          </div>
+          <button class="prog-toggle ${done ? 'done' : 'needed'}"
+                  id="prog-btn-${prog.id}"
+                  onclick="toggleProg('${prog.id}')">
+            ${done ? doneLabel : actLabel + ' →'}
+          </button>
+        </div>
+        <div class="prog-how">
+          <span class="prog-how-label">${noteLabel}</span>${noteText}
+        </div>`;
+      list.appendChild(item);
+    });
+
+    updateProgCount();
+  }
+
+  function toggleProg(id) {
+    if (state.progDone.has(id)) {
+      state.progDone.delete(id);
+    } else {
+      state.progDone.add(id);
+    }
+
+    const type      = state.moveType;
+    const prog      = PROGRAMS.find(p => p.id === id);
+    const done      = state.progDone.has(id);
+    const actLabel  = prog.labels[type] || prog.labels.transfer;
+    const doneLabel = type === 'stop' ? '✓ Noted' : '✓ Done';
+
+    document.getElementById('prog-item-' + id).classList.toggle('done', done);
+    const btn = document.getElementById('prog-btn-' + id);
+    btn.className = 'prog-toggle ' + (done ? 'done' : 'needed');
+    btn.textContent = done ? doneLabel : actLabel + ' →';
+
+    updateProgCount();
+  }
+
+  function updateProgCount() {
+    const done  = state.progDone.size;
+    const total = PROGRAMS.length;
+    const pill  = document.getElementById('prog-count');
+    pill.textContent = done + ' of ' + total;
+    pill.classList.toggle('all-done', done === total);
+    document.getElementById('prog-done-banner').classList.toggle('visible', done === total);
+  }
+
+  /* ── Balance Clarity Panel (Section 5) ── */
+
+  function initBalance() {
+    const type = state.moveType;
+
+    document.getElementById('bal-transfer-panel').style.display = type === 'transfer' ? 'block' : 'none';
+    document.getElementById('bal-stop-panel').style.display     = type === 'stop'     ? 'block' : 'none';
+    document.getElementById('bal-start-panel').style.display    = type === 'start'    ? 'block' : 'none';
+
+    const headings = {
+      start:    ['Your Balance Outlook',                    'What to expect financially when you start new service.'],
+      stop:     ['Closing Your Account — Balance Summary',  'What happens to your balance when your service ends.'],
+      transfer: ['Your Account Overlap — Balance Guide',    'How your old and new accounts interact, and what you need to resolve.']
+    };
+    const [h, sub] = headings[type] || headings.transfer;
+    document.getElementById('bal-heading').textContent  = h;
+    document.getElementById('bal-subhead').textContent  = sub;
+
+    if (type === 'transfer') renderBalanceTimeline();
+    renderFinishSummary(type);
+
+    // Reset completion banner if navigating back then forward
+    document.getElementById('bal-complete-wrap').classList.remove('visible');
+    document.getElementById('btn-finish').style.display = 'inline-flex';
+  }
+
+  function balMkr(leftPct, dateStr, sublabel, color) {
+    return `<div style="position:absolute;left:${leftPct.toFixed(1)}%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;top:0">
+      <div style="width:9px;height:9px;border-radius:50%;background:${color};margin-bottom:3px;flex-shrink:0"></div>
+      <div style="font-size:9px;font-weight:700;color:${color};text-align:center;line-height:1.25;white-space:nowrap">${dateStr}<br><span style="font-weight:400;color:#888;font-size:9px">${sublabel}</span></div>
+    </div>`;
+  }
+
+  function renderBalanceTimeline() {
+    const today  = new Date(); today.setHours(0,0,0,0);
+    const moveOut = state.moveOutDate || addDays(today, 14);
+    const moveIn  = state.moveInDate  || moveOut;
+
+    const finalBill = addDays(moveOut, 10);
+    const oldClose  = addDays(moveOut, 40);
+    const firstBill = addDays(moveIn,  25);
+    const firstDue  = addDays(moveIn,  46);
+
+    const spanStart = addDays(moveOut, -3);
+    const spanEnd   = addDays(new Date(Math.max(oldClose.getTime(), firstDue.getTime())), 3);
+    const totalMs   = spanEnd - spanStart;
+    const p = d => Math.max(0, Math.min(100, (d - spanStart) / totalMs * 100));
+
+    const mo = p(moveOut), mi = p(moveIn), fb = p(finalBill), oc = p(oldClose), nb = p(firstBill);
+    const ovStart = Math.max(mo, mi);
+    const ovWidth = Math.max(0, oc - ovStart);
+    const sameDay = moveOut.getTime() === moveIn.getTime();
+    const fmt = d => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
+    const overlapBox = (top) =>
+      ovWidth > 0 ? `<div style="position:absolute;top:${top}px;left:${ovStart.toFixed(1)}%;width:${ovWidth.toFixed(1)}%;height:26px;background:rgba(255,193,7,.18);border:1px dashed #ffc107;border-radius:3px;pointer-events:none;z-index:2"></div>` : '';
+
+    document.getElementById('bal-tracks-wrap').innerHTML = `
+      <div style="position:relative;margin-bottom:4px">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
+          <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--mid);width:82px;text-align:right;flex-shrink:0">Old acct</div>
+          <div style="flex:1;position:relative;height:26px">
+            <div style="position:absolute;inset:0;background:#f0f0f0;border-radius:6px"></div>
+            <div style="position:absolute;top:0;left:${mo.toFixed(1)}%;width:${(fb-mo).toFixed(1)}%;height:100%;background:#607d8b;border-radius:6px 0 0 6px;display:flex;align-items:center;padding:0 8px;font-size:10px;font-weight:700;color:rgba(255,255,255,.9);overflow:hidden;white-space:nowrap">Active</div>
+            <div style="position:absolute;top:0;left:${fb.toFixed(1)}%;width:${(oc-fb).toFixed(1)}%;height:100%;background:#b0bec5;display:flex;align-items:center;padding:0 8px;font-size:10px;color:rgba(255,255,255,.85);overflow:hidden;white-space:nowrap;border-radius:0 6px 6px 0">Winding down</div>
+            ${overlapBox(0)}
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
+          <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--mid);width:82px;text-align:right;flex-shrink:0">New acct</div>
+          <div style="flex:1;position:relative;height:26px">
+            <div style="position:absolute;inset:0;background:#f0f0f0;border-radius:6px"></div>
+            <div style="position:absolute;top:0;left:${mi.toFixed(1)}%;right:0;height:100%;background:var(--red);border-radius:6px;display:flex;align-items:center;padding:0 8px;font-size:10px;font-weight:700;color:rgba(255,255,255,.9);overflow:hidden;white-space:nowrap">Active →</div>
+            ${overlapBox(0)}
+          </div>
+        </div>
+        <div style="display:flex;gap:10px">
+          <div style="width:82px;flex-shrink:0"></div>
+          <div style="flex:1;position:relative;height:58px">
+            ${sameDay
+              ? balMkr(mo, fmt(moveOut), 'Old stops / New starts', '#e65100')
+              : balMkr(mo, fmt(moveOut), 'Old stops', '#607d8b') + balMkr(mi, fmt(moveIn), 'New starts', 'var(--red)')
+            }
+            ${balMkr(fb, '~' + fmt(finalBill), 'Final bill', '#90a4ae')}
+            ${balMkr(nb, '~' + fmt(firstBill), '1st bill', '#ef9a9a')}
+            ${balMkr(oc, '~' + fmt(oldClose),  'Old closes', '#78909c')}
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function renderFinishSummary(type) {
+    const data = {
+      start: {
+        title: '✓ Your start-of-service checklist',
+        items: [
+          ['📋', 'Submit your service request on oge.com or call 405-272-9741'],
+          ['⚡', 'Service typically activates within 1–5 business days'],
+          ['📄', 'First bill arrives ~25 days after service starts — it\'s a partial month'],
+          ['✅', 'After activation: set up Paperless Billing, AutoPay, SmartHours, and alerts']
+        ]
+      },
+      stop: {
+        title: '✓ Your account closure checklist',
+        items: [
+          ['📋', 'Submit your stop request on oge.com or call 405-272-9741'],
+          ['🔌', 'Final meter read happens on your requested stop date'],
+          ['📄', 'Final bill arrives 7–14 days later — pay it by the due date'],
+          ['💵', 'Any deposit is applied to the final balance and refunded if there\'s a surplus'],
+          ['⚠️', 'Resolve any past-due balance before or shortly after your stop date']
+        ]
+      },
+      transfer: {
+        title: '✓ Your transfer checklist',
+        items: [
+          ['📋', 'Submit your transfer request on oge.com or call 405-272-9741'],
+          ['🔌', 'Old service stops and new service starts on your requested dates'],
+          ['📄', 'Two separate bills will arrive — pay them independently, not together'],
+          ['⚠️', 'Resolve any past-due balance on the old account — it won\'t carry to the new one'],
+          ['✅', 'Re-enroll in Paperless Billing, AutoPay, and other programs on the new account']
+        ]
+      }
+    };
+
+    const s = data[type] || data.transfer;
+    document.getElementById('bal-finish-title').textContent = s.title;
+    document.getElementById('bal-finish-list').innerHTML = s.items
+      .map(([icon, text]) => `<li><span class="li-i">${icon}</span><span>${text}</span></li>`)
+      .join('');
+  }
+
+  /* ── Finish ── */
+  function finishGuide() {
+    state.completedSteps.add(4);
+    updateProgress();
+    document.getElementById('btn-finish').style.display = 'none';
+    const banner = document.getElementById('bal-complete-wrap');
+    banner.classList.add('visible');
+    banner.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+</script>
+</body>
+</html>
